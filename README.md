@@ -10,7 +10,11 @@ PowerShell project launcher. Register a project with a name, path, and command, 
 
 ## Install
 
+Clone the repo and run the installer:
+
 ```powershell
+git clone https://github.com/indraprhmbd/PJ.git
+cd PJ
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 .\install.ps1
 . $PROFILE
