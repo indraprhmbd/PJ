@@ -4,9 +4,9 @@ PowerShell project launcher. Register a project with a name, path, and command, 
 
 ## How it works
 
-1. Register a project with `pj add` or `pj save`
-2. PJ creates a PowerShell function with the project name
-3. Type the project name to cd into its directory and run the command
+1. Register a project with `pj add` or `pj save`, or a global command with `pj alias`
+2. PJ creates a PowerShell function with the shortcut name
+3. Type the shortcut name to run it (projects switch directory first, aliases run in place)
 
 ## Install
 
@@ -41,6 +41,21 @@ Then from anywhere:
 
 ```powershell
 myapp
+```
+
+## Global aliases
+
+Run commands directly in your current directory without switching to a fixed path:
+
+```powershell
+pj alias gco "git checkout"
+pj alias killnode "Get-Process node* | Stop-Process"
+```
+
+Aliases forward extra arguments:
+
+```powershell
+gco main
 ```
 
 ## Manage projects
