@@ -35,7 +35,7 @@ ${cCyan}
   Write-Host "  ${cGreen}pj alias${cReset} <name> <command>         ${cGray}Register global command (no path)${cReset}"
   Write-Host "  ${cGreen}pj open${cReset}  <name>                   ${cGray}Run project or alias${cReset}"
   Write-Host "  ${cGreen}pj list${cReset}                           ${cGray}List all shortcuts${cReset}"
-  Write-Host "  ${cGreen}pj rm${cReset}    [name]                   ${cGray}Delete shortcut (interactive if name omitted)${cReset}"
+  Write-Host "  ${cGreen}pj rm${cReset}    [names...]               ${cGray}Delete shortcuts (batch supported, interactive if omitted)${cReset}"
   Write-Host ""
   Write-Host "${cBold}RULES:${cReset}"
   Write-Host "  ${cGray}Names can only contain letters, digits, hyphens, and underscores.${cReset}"
@@ -91,11 +91,21 @@ switch($Action.ToLowerInvariant()){
 }
 'rm'{
   $cCyan = [char]27 + '[36m'; $cGreen = [char]27 + '[32m'; $cYellow = [char]27 + '[33m'; $cRed = [char]27 + '[31m'; $cGray = [char]27 + '[90m'; $cReset = [char]27 + '[0m'; $cBold = [char]27 + '[1m'
-  $target = $Name
-  if(-not $target){
+  $targets = @()
+  $passedNames = @()
+  if($Name){ $passedNames += $Name }
+  if($Path){ $passedNames += $Path }
+  if($CommandParts -and $CommandParts.Count -gt 0){ $passedNames += $CommandParts }
+
+  if($passedNames.Count -gt 0){
+    foreach($pn in $passedNames){
+      if(!$projects.ContainsKey($pn)){ Write-Error "Project or alias '$pn' does not exist."; exit 1 }
+      $targets += $pn
+    }
+  } else {
     $keys = @($projects.Keys | Sort-Object)
     if($keys.Count -eq 0){ Write-Host "`n${cGray}No registered projects or aliases to remove.${cReset}`n"; exit 0 }
-    Write-Host "`n${cBold}Select a shortcut to remove:${cReset}`n"
+    Write-Host "`n${cBold}Select shortcut(s) to remove (e.g. 1, 1 3 5, or 1-4):${cReset}`n"
     for($i = 0; $i -lt $keys.Count; $i++){
       $k = $keys[$i]
       $isAlias = [string]::IsNullOrWhiteSpace($projects[$k].path)
@@ -104,22 +114,48 @@ switch($Action.ToLowerInvariant()){
       Write-Host "  ${cBold}${num}.${cReset} ${cGreen}$k${cReset}  $badge"
     }
     Write-Host ""
-    $choice = Read-Host "Enter number or name (or press Enter to cancel)"
+    $choice = Read-Host "Enter numbers or names separated by spaces/commas (or press Enter to cancel)"
     if([string]::IsNullOrWhiteSpace($choice)){ Write-Host "${cGray}Cancelled.${cReset}"; exit 0 }
-    if($choice -match '^\d+$'){
-      $idx = [int]$choice - 1
-      if($idx -ge 0 -and $idx -lt $keys.Count){ $target = $keys[$idx] } else { Write-Error "Invalid selection number."; exit 1 }
-    } else {
-      $target = $choice.Trim()
+    $tokens = $choice -split '[, ]+' | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    foreach($token in $tokens){
+      if($token -match '^(\d+)-(\d+)$'){
+        $start = [int]$Matches[1]; $end = [int]$Matches[2]
+        if($start -gt $end){ $t = $start; $start = $end; $end = $t }
+        for($idx = $start; $idx -le $end; $idx++){
+          if($idx -ge 1 -and $idx -le $keys.Count){
+            $selected = $keys[$idx - 1]
+            if($targets -notcontains $selected){ $targets += $selected }
+          } else { Write-Error "Index out of range: $idx"; exit 1 }
+        }
+      } elseif($token -match '^\d+$'){
+        $idx = [int]$token
+        if($idx -ge 1 -and $idx -le $keys.Count){
+          $selected = $keys[$idx - 1]
+          if($targets -notcontains $selected){ $targets += $selected }
+        } else { Write-Error "Index out of range: $idx"; exit 1 }
+      } else {
+        $trimmed = $token.Trim()
+        if($projects.ContainsKey($trimmed)){
+          if($targets -notcontains $trimmed){ $targets += $trimmed }
+        } else { Write-Error "Project or alias '$trimmed' does not exist."; exit 1 }
+      }
     }
   }
-  if(!$projects.ContainsKey($target)){Write-Error "Project '$target' does not exist.";exit 1}
-  $isAlias = [string]::IsNullOrWhiteSpace($projects[$target].path)
-  $desc = if($isAlias){ "[alias] $($projects[$target].command)" } else { "$($projects[$target].path) -> $($projects[$target].command)" }
-  Write-Host "${cYellow}Are you sure you want to delete '$target'?${cReset} ${cGray}($desc)${cReset}"
-  $confirm = Read-Host "Type 'y' to confirm"
+
+  if($targets.Count -eq 0){ Write-Host "${cGray}No valid shortcuts selected.${cReset}"; exit 0 }
+
+  Write-Host "`n${cYellow}Ready to remove the following $($targets.Count) shortcut(s):${cReset}"
+  foreach($t in $targets){
+    $isAlias = [string]::IsNullOrWhiteSpace($projects[$t].path)
+    $desc = if($isAlias){ "[alias] $($projects[$t].command)" } else { "$($projects[$t].path) -> $($projects[$t].command)" }
+    Write-Host "  ${cRed}- $t${cReset} ${cGray}($desc)${cReset}"
+  }
+  Write-Host ""
+  $confirm = Read-Host "Type 'y' to confirm deletion"
   if($confirm -eq 'y' -or $confirm -eq 'yes'){
-    $projects.Remove($target); SaveP $projects; Gen $projects; Write-Host "${cGreen}Removed '$target'${cReset}"
+    foreach($t in $targets){ $projects.Remove($t) }
+    SaveP $projects; Gen $projects
+    Write-Host "${cGreen}Successfully removed $($targets.Count) shortcut(s).${cReset}"
   } else {
     Write-Host "${cGray}Deletion cancelled.${cReset}"
   }

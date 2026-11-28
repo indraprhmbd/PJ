@@ -62,8 +62,9 @@ gco main
 
 ```powershell
 pj list
-pj rm myapp       # delete by name with confirmation
-pj rm             # interactive deletion menu with numbered list
+pj rm myapp             # delete single shortcut
+pj rm app1 app2 app3    # batch delete multiple shortcuts
+pj rm                   # interactive menu (supports: 1, 1 3 5, 1-4, or names)
 ```
 
 ## Project names
