@@ -1,16 +1,28 @@
 # PJ
 
-PowerShell project launcher. Register a project with a name, path, and command, then launch it from anywhere with one shortcut.
+PowerShell project and global command launcher. Register projects or shell aliases once, then launch them from anywhere with a single shortcut.
 
-## How it works
+```text
+██████╗      ██╗
+██╔══██╗     ██║
+██████╔╝     ██║
+██╔═══╝ ██   ██║
+██║     ╚█████╔╝
+╚═╝      ╚════╝  PowerShell Project & Shortcut Launcher
+```
 
-1. Register a project with `pj add` or `pj save`, or a global command with `pj alias`
-2. PJ creates a PowerShell function with the shortcut name
-3. Type the shortcut name to run it (projects switch directory first, aliases run in place)
+## Features
 
-## Install
+- **Project Launcher**: Automatically cd into a project directory and run your dev stack (`code .`, `npm run dev`, Docker, etc.).
+- **Global Aliases**: Create reusable commands that execute in your current directory without switching paths.
+- **Argument Forwarding**: Pass trailing flags and arguments to shortcuts seamlessly.
+- **Interactive Prompts**: Call any command without arguments (`pj add`, `pj save`, `pj alias`, `pj edit`, `pj rm`) to launch an interactive menu.
+- **Safe Storage**: Atomic JSON writes with automatic `.bak` backups to prevent data loss.
+- **Command Protection**: Warns you if a shortcut name shadows an existing PowerShell cmdlet or system executable.
 
-Clone the repo and run the installer:
+## Installation
+
+Clone the repository and run the setup script:
 
 ```powershell
 git clone https://github.com/indraprhmbd/PJ.git
@@ -20,64 +32,106 @@ Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 . $PROFILE
 ```
 
-## Register a project
+## Quick Start
 
-`pj add` requires a path argument. `pj save` uses your current directory instead.
+### 1. Register a Project
 
-From anywhere:
-
+#### Specify a path explicitly:
 ```powershell
 pj add myapp D:\Projects\myapp "code ."
-pj add                  # interactive prompt for name, path, and command
 ```
 
-Or from the project directory:
-
+#### Or register from inside the project folder:
 ```powershell
 cd D:\Projects\myapp
 pj save myapp "npm run dev"
-pj save                 # interactive prompt for name and command (uses current dir)
 ```
 
-Then from anywhere:
+#### Interactive registration:
+```powershell
+pj add
+pj save
+```
 
+#### Launch from anywhere:
 ```powershell
 myapp
 ```
 
-## Global aliases
+---
 
-Run commands directly in your current directory without switching to a fixed path:
+### 2. Global Aliases (No Fixed Path)
+
+Aliases execute commands directly in whichever folder your terminal is currently open:
 
 ```powershell
 pj alias gco "git checkout"
 pj alias killnode "Get-Process node* | Stop-Process"
-pj alias                # interactive prompt for name and command
+pj alias            # interactive creation
 ```
 
-Aliases forward extra arguments:
-
+Aliases forward arguments directly:
 ```powershell
 gco main
+gco -b feature-auth
 ```
 
-## Manage projects
+---
 
+### 3. Manage Shortcuts
+
+#### List all shortcuts:
 ```powershell
 pj list
-pj edit myapp           # edit command or path of a shortcut
-pj edit                 # interactive menu to pick shortcut to edit
-pj rm myapp             # delete single shortcut
-pj rm app1 app2 app3    # batch delete multiple shortcuts
-pj rm                   # interactive menu (supports: 1, 1 3 5, 1-4, or names)
 ```
 
-## Project names
+#### Edit a shortcut:
+```powershell
+pj edit myapp       # edit command or path for 'myapp'
+pj edit             # interactive numbered menu to pick and edit
+```
 
-Names can only contain letters, digits, hyphens, and underscores. Examples: `my-app`, `web_app`, `project1`.
+#### Delete shortcuts:
+```powershell
+pj rm myapp             # delete single shortcut with confirmation
+pj rm app1 app2 app3    # batch delete multiple shortcuts
+pj rm                   # interactive menu with multi-select (1, 1 3 5, 1-4)
+```
 
-## Files
+---
+
+## Command Reference
+
+| Command | Fast CLI Mode | Interactive Mode (No Args) |
+|---|---|---|
+| `pj add` | `pj add <name> <path> <cmd>` | Prompts for name, path, and command |
+| `pj save` | `pj save <name> <cmd>` | Prompts for name and command (uses current folder) |
+| `pj alias` | `pj alias <name> <cmd>` | Prompts for name and command (runs in place) |
+| `pj open` | `pj open <name>` | Runs the registered shortcut |
+| `pj list` | `pj list` | Shows formatted shortcut list and target paths |
+| `pj edit` | `pj edit <name>` | Interactive menu to select and update |
+| `pj rm` | `pj rm [names...]` | Interactive menu with range & multi-select |
+
+---
+
+## Naming Rules
+
+Names can only contain alphanumeric characters, hyphens, and underscores:
+- Valid: `myapp`, `web-api`, `dev_server`, `k8s`
+- Reserved/System warnings: PJ will notify you if a name conflicts with an existing PowerShell cmdlet or alias (e.g. `dir`, `sc`, `cp`).
+
+---
+
+## Configuration & Storage
+
+Shortcuts and backups are stored in your user profile:
 
 - Registry: `%USERPROFILE%\.pj\projects.json`
 - Backup: `%USERPROFILE%\.pj\projects.json.bak`
-- Shortcuts: `%USERPROFILE%\.pj\shortcuts.ps1`
+- Generated Functions: `%USERPROFILE%\.pj\shortcuts.ps1`
+
+---
+
+## License
+
+MIT License. Free for personal and commercial use.
