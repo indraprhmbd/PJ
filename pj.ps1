@@ -1,5 +1,5 @@
-param([Parameter(Position=0)][string]$Action,[Parameter(Position=1)][string]$Name,[Parameter(Position=2)][string]$Path,[Parameter(Position=3,ValueFromRemainingArguments=$true)][string[]]$CommandParts)
-$ErrorActionPreference='Stop'; $HomeDir=Join-Path $HOME '.pj'; $Registry=Join-Path $HomeDir 'projects.json'; $Shortcuts=Join-Path $HomeDir 'shortcuts.ps1'
+﻿param([Parameter(Position=0)][string]$Action,[Parameter(Position=1)][string]$Name,[Parameter(Position=2)][string]$Path,[Parameter(Position=3,ValueFromRemainingArguments=$true)][string[]]$CommandParts)
+$ErrorActionPreference='Stop'; [Console]::OutputEncoding=[System.Text.Encoding]::UTF8; $HomeDir=Join-Path $HOME '.pj'; $Registry=Join-Path $HomeDir 'projects.json'; $Shortcuts=Join-Path $HomeDir 'shortcuts.ps1'
 function Init { if(!(Test-Path $HomeDir)){New-Item -ItemType Directory -Path $HomeDir -Force|Out-Null}; if(!(Test-Path $Registry)){'{}'|Set-Content $Registry -Encoding UTF8} }
 function GetP { Init; $r=Get-Content $Registry -Raw; if([string]::IsNullOrWhiteSpace($r)){return @{}}; $ht=@{};($r|ConvertFrom-Json).PSObject.Properties|ForEach-Object{$ht[$_.Name]=$_.Value};return $ht }
 function SaveP($p){
@@ -21,12 +21,12 @@ function Help {
   $cCyan = [char]27 + '[36m'; $cGreen = [char]27 + '[32m'; $cYellow = [char]27 + '[33m'; $cGray = [char]27 + '[90m'; $cReset = [char]27 + '[0m'; $cBold = [char]27 + '[1m'
   $art = @"
 ${cCyan}
-    ____     __ 
-   / __ \   / / 
-  / /_/ /  / /  
- / ____/  / /   
-/_/    / /_/    
-      /___/     ${cGray}PowerShell Project & Shortcut Launcher${cReset}
+██████╗      ██╗
+██╔══██╗     ██║
+██████╔╝     ██║
+██╔═══╝ ██   ██║
+██║     ╚█████╔╝
+╚═╝      ╚════╝  ${cGray}PowerShell Project & Shortcut Launcher${cReset}
 "@
   Write-Host $art
   Write-Host "${cBold}USAGE:${cReset}"
