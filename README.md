@@ -62,7 +62,8 @@ gco main
 
 ```powershell
 pj list
-pj rm myapp
+pj rm myapp       # delete by name with confirmation
+pj rm             # interactive deletion menu with numbered list
 ```
 
 ## Project names
