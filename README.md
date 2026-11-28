@@ -28,6 +28,7 @@ From anywhere:
 
 ```powershell
 pj add myapp D:\Projects\myapp "code ."
+pj add                  # interactive prompt for name, path, and command
 ```
 
 Or from the project directory:
@@ -35,6 +36,7 @@ Or from the project directory:
 ```powershell
 cd D:\Projects\myapp
 pj save myapp "npm run dev"
+pj save                 # interactive prompt for name and command (uses current dir)
 ```
 
 Then from anywhere:
@@ -50,6 +52,7 @@ Run commands directly in your current directory without switching to a fixed pat
 ```powershell
 pj alias gco "git checkout"
 pj alias killnode "Get-Process node* | Stop-Process"
+pj alias                # interactive prompt for name and command
 ```
 
 Aliases forward extra arguments:
