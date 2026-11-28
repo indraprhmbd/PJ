@@ -35,7 +35,8 @@ ${cCyan}
   Write-Host "  ${cGreen}pj alias${cReset} <name> <command>         ${cGray}Register global command (no path)${cReset}"
   Write-Host "  ${cGreen}pj open${cReset}  <name>                   ${cGray}Run project or alias${cReset}"
   Write-Host "  ${cGreen}pj list${cReset}                           ${cGray}List all shortcuts${cReset}"
-  Write-Host "  ${cGreen}pj rm${cReset}    [names...]               ${cGray}Delete shortcuts (batch supported, interactive if omitted)${cReset}"
+  Write-Host "  ${cGreen}pj edit${cReset}    [name]                   ${cGray}Edit shortcut command or path (interactive if omitted)${cReset}"
+  Write-Host "  ${cGreen}pj rm${cReset}      [names...]               ${cGray}Delete shortcuts (batch supported, interactive if omitted)${cReset}"
   Write-Host ""
   Write-Host "${cBold}RULES:${cReset}"
   Write-Host "  ${cGray}Names can only contain letters, digits, hyphens, and underscores.${cReset}"
@@ -87,6 +88,68 @@ switch($Action.ToLowerInvariant()){
     $badge = if($isAlias){ "${cYellow}[alias]${cReset}" } else { "${cCyan}$($projects[$k].path)${cReset}" }
     Write-Host "  ${cGreen}${cBold}$k${cReset}  $badge"
     Write-Host "  ${cGray}$($projects[$k].command)${cReset}`n"
+  }
+}
+'edit'{
+  $cCyan = [char]27 + '[36m'; $cGreen = [char]27 + '[32m'; $cYellow = [char]27 + '[33m'; $cGray = [char]27 + '[90m'; $cReset = [char]27 + '[0m'; $cBold = [char]27 + '[1m'
+  $target = $Name
+  if(-not $target){
+    $keys = @($projects.Keys | Sort-Object)
+    if($keys.Count -eq 0){ Write-Host "`n${cGray}No registered projects or aliases to edit.${cReset}`n"; exit 0 }
+    Write-Host "`n${cBold}Select a shortcut to edit:${cReset}`n"
+    for($i = 0; $i -lt $keys.Count; $i++){
+      $k = $keys[$i]
+      $isAlias = [string]::IsNullOrWhiteSpace($projects[$k].path)
+      $badge = if($isAlias){ "${cYellow}[alias]${cReset}" } else { "${cCyan}$($projects[$k].path)${cReset}" }
+      $num = ($i + 1).ToString().PadLeft(2)
+      Write-Host "  ${cBold}${num}.${cReset} ${cGreen}$k${cReset}  $badge"
+    }
+    Write-Host ""
+    $choice = Read-Host "Enter number or name (or press Enter to cancel)"
+    if([string]::IsNullOrWhiteSpace($choice)){ Write-Host "${cGray}Cancelled.${cReset}"; exit 0 }
+    if($choice -match '^\d+$'){
+      $idx = [int]$choice - 1
+      if($idx -ge 0 -and $idx -lt $keys.Count){ $target = $keys[$idx] } else { Write-Error "Invalid selection number."; exit 1 }
+    } else {
+      $target = $choice.Trim()
+    }
+  }
+  if(!$projects.ContainsKey($target)){ Write-Error "Project or alias '$target' does not exist."; exit 1 }
+  $curr = $projects[$target]
+  $isAlias = [string]::IsNullOrWhiteSpace($curr.path)
+  $displayPath = if($isAlias){ "[none / alias]" } else { $curr.path }
+
+  Write-Host "`n${cBold}Editing '$target':${cReset}"
+  Write-Host "  ${cGray}Current Path:   $displayPath${cReset}"
+  Write-Host "  ${cGray}Current Command: $($curr.command)${cReset}`n"
+
+  $newCmd = Read-Host "New Command (press Enter to keep unchanged)"
+  $newPath = Read-Host "New Path (press Enter to keep, or type 'none' to make it an alias)"
+
+  $updated = $false
+  if(-not [string]::IsNullOrWhiteSpace($newCmd)){
+    $curr.command = $newCmd.Trim()
+    $updated = $true
+  }
+  if(-not [string]::IsNullOrWhiteSpace($newPath)){
+    if($newPath.Trim().ToLower() -eq 'none'){
+      $curr.path = ''
+    } else {
+      $fullP = [IO.Path]::GetFullPath($newPath.Trim())
+      if(!(Test-Path $fullP -PathType Container)){
+        Write-Warning "Directory '$fullP' does not currently exist."
+      }
+      $curr.path = $fullP
+    }
+    $updated = $true
+  }
+
+  if($updated){
+    $projects[$target] = $curr
+    SaveP $projects; Gen $projects
+    Write-Host "`n${cGreen}Successfully updated '$target'.${cReset}"
+  } else {
+    Write-Host "`n${cGray}No changes made.${cReset}"
   }
 }
 'rm'{
