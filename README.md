@@ -72,4 +72,5 @@ Names can only contain letters, digits, hyphens, and underscores. Examples: `my-
 ## Files
 
 - Registry: `%USERPROFILE%\.pj\projects.json`
+- Backup: `%USERPROFILE%\.pj\projects.json.bak`
 - Shortcuts: `%USERPROFILE%\.pj\shortcuts.ps1`
